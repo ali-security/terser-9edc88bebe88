@@ -77,7 +77,7 @@ describe("bin/terser", function() {
         var command = [
             tersercmd,
             "--source-map", "content=" + mapFile,
-            "--source-map", "url=inline"
+            "--source-map", "url=inline,includeSources"
         ].join(" ");
 
         var child = exec(command, function(err, stdout) {
@@ -190,12 +190,25 @@ describe("bin/terser", function() {
         });
     });
     it("Should process inline source map", function(done) {
-        var command = tersercmd + " test/input/issue-520/input.js -mc toplevel --source-map content=inline,url=inline";
+        var command = tersercmd + " test/input/issue-520/input.js -mc toplevel --source-map content=inline,url=inline,includeSources";
 
         exec(command, function (err, stdout) {
             if (err) throw err;
 
             assertCodeWithInlineMapEquals(stdout, read("test/input/issue-520/output.js"));
+            done();
+        });
+    });
+    it("Should not include original sources from inline source map without includeSources", function(done) {
+        var command = tersercmd + " test/input/issue-520/input.js -mc toplevel --source-map content=inline,url=inline";
+
+        exec(command, function (err, stdout) {
+            if (err) throw err;
+
+            var encoded = stdout.trim().slice(stdout.trim().lastIndexOf(",") + 1);
+            var map = JSON.parse(Buffer.from(encoded, "base64").toString());
+            assert.deepEqual(map.sources, ["stdin"]);
+            assert.strictEqual(map.sourcesContent, undefined);
             done();
         });
     });
